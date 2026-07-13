@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Twitter Bot — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --fg: #f2f2f2;
+    --muted: #777;
+    --card: rgba(17,17,17,0.85);
+    --border: #1e1e1e;
+    --border-hover: #383838;
+    --input-bg: #141414;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* all bare inputs (e.g. the account name/token/proxy fields) follow the theme */
+  input, select, textarea {
+    background: var(--input-bg); color: var(--fg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 8px 10px; font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; outline: none; }
+  input::placeholder, textarea::placeholder { color: var(--muted); }
+  input:focus, select:focus, textarea:focus { border-color: var(--border-hover); }
+  html { font-family: 'Space Grotesk', -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body {
+    color: var(--fg);
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255,255,255,0.03) 0%, transparent 60%),
+      radial-gradient(circle at 20% 80%, rgba(255,255,255,0.012) 0%, transparent 40%),
+      radial-gradient(circle at 80% 60%, rgba(255,255,255,0.012) 0%, transparent 40%),
+      linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 60px 60px, 60px 60px;
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .wrap { max-width: 1600px; margin: 0 auto; padding: 0 32px; }
+
+  /* navbar */
+  nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(10,10,10,0.88); backdrop-filter: blur(24px);
+    border-bottom: 1px solid #1a1a1a;
+  }
+  nav .row { display: flex; height: 56px; align-items: center; justify-content: space-between; }
+  .logo { font-size: 20px; font-weight: 700; letter-spacing: -0.02em;
+    background: linear-gradient(135deg,#fff 0%,#888 100%); -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent; background-clip: text; }
+  .nav-right { display: flex; align-items: center; gap: 14px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .live { display: inline-flex; align-items: center; gap: 7px; }
+  .live .dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+  /* control bar */
+  .control { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+  .status-pill { display: inline-flex; align-items: center; gap: 8px; font-family:'JetBrains Mono',monospace;
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase; padding: 7px 14px; border-radius: 4px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: #888; }
+  .status-pill .sdot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .status-pill.run { color: #fff; border-color: rgba(255,255,255,0.18); }
+  .status-pill.run .sdot { background: #fff; animation: pulse 1.6s ease-in-out infinite; }
+  .btn { font-family:'JetBrains Mono',monospace; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    padding: 8px 18px; border-radius: 4px; border: 1px solid var(--border); background: rgba(255,255,255,0.02);
+    color: #bbb; cursor: pointer; transition: all .15s ease; }
+  .btn:hover { border-color: var(--border-hover); color: #fff; }
+  .btn.primary { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
+  .btn.primary:hover { background: #ddd; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .control .spacer { flex: 1; }
+  .control .hint { font-size: 10px; color: #555; letter-spacing: .04em; }
+
+  /* header */
+  header { padding: 32px 0 8px; }
+  header h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+  .divider { height: 1px; margin-top: 16px;
+    background: linear-gradient(90deg, transparent 0%, #2a2a2a 30%, #2a2a2a 70%, transparent 100%); }
+
+  /* stat cards */
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 22px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 3px;
+    backdrop-filter: blur(8px); transition: border-color .2s ease, transform .2s ease; }
+  .card:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+  .stat { padding: 18px; }
+  .stat .label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .stat .value { font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 26px; color: #fff; line-height: 1; }
+  .stat .sub { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #888; margin-top: 6px; }
+
+  /* panels */
+  .panels { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px; margin: 18px 0 32px; }
+  .panel { background: rgba(17,17,17,0.8); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; }
+  .panel .head { display: flex; align-items: center; gap: 8px; padding: 11px 16px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .panel .dots { display: flex; gap: 6px; }
+  .panel .dots span { width: 11px; height: 11px; border-radius: 50%; }
+  .d1 { background: #555; } .d2 { background: #777; } .d3 { background: #fff; }
+  .panel .title { font-size: 12px; color: var(--muted); font-weight: 500; letter-spacing: .04em; }
+  .panel .title b { color: #ccc; font-weight: 600; }
+  .log { height: 460px; overflow-y: auto; padding: 14px 16px; background: rgba(0,0,0,0.35);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.85; }
+  .log .line { white-space: pre-wrap; word-break: break-word; opacity: 0; animation: fade .3s ease forwards; }
+  @keyframes fade { from{opacity:0; transform: translateY(4px)} to{opacity:1; transform:none} }
+  .log .ts { color: #555; }
+  .log .who { color: #fff; }
+  .log .src { color: #666; }
+  .log .txt { color: #b8b8b8; }
+  .log .empty { color: #444; font-style: italic; }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: #444; }
+
+  /* settings */
+  .settings { margin-top: 16px; }
+  .settings .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; padding: 20px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-family:'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .field input, .field select { background: #141414; border: 1px solid var(--border); color: var(--fg);
+    border-radius: 4px; padding: 8px 10px; font-family:'JetBrains Mono',monospace; font-size: 13px; outline: none; }
+  .field input:focus, .field select:focus { border-color: #555; }
+  .field.bool { flex-direction: row; align-items: center; justify-content: space-between; }
+  .switch { position: relative; width: 42px; height: 23px; flex-shrink: 0; cursor: pointer; }
+  .switch input { display: none; }
+  .switch .track { position: absolute; inset: 0; background: #3c4250; border-radius: 999px; transition: background .2s; }
+  .switch .knob { position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; background: #fff; border-radius: 50%; transition: left .2s; }
+  .switch input:checked + .track { background: #fff; }
+  .switch input:checked + .track + .knob { left: 22px; background: #000; }
+  .settings .actions { display: flex; align-items: center; gap: 14px; padding: 0 20px 18px; }
+  .saved { font-family:'JetBrains Mono',monospace; font-size: 11px; color: #6ee787; opacity: 0; transition: opacity .3s; }
+  .saved.show { opacity: 1; }
+
+  /* charts */
+  .charts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 0; }
+  .chart { padding: 16px; }
+  .chart .ctitle { font-family:'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+  .bars { display: flex; align-items: flex-end; gap: 2px; height: 110px; }
+  .bars .bar { flex: 1; min-height: 2px; background: linear-gradient(180deg,#fff 0%,#777 100%); border-radius: 1px; opacity: .85; transition: height .3s ease; }
+  .bars .bar:hover { opacity: 1; }
+  .chart .caxis { display: flex; justify-content: space-between; margin-top: 8px; font-family:'JetBrains Mono',monospace; font-size: 9px; color: #555; }
+
+  /* bot console */
+  .console-wrap { margin-top: 18px; }
+  .chead { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .chead .ctitle { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 500; }
+  .chead .ctitle b { color: #ccc; }
+  .console { height: 200px; overflow-y: auto; background: #060606; padding: 12px 14px;
+    font-family:'JetBrains Mono',monospace; font-size: 11.5px; line-height: 1.55; color: #b9b9b9;
+    white-space: pre-wrap; word-break: break-word; }
+  .console-wrap.fs { position: fixed; inset: 0; z-index: 200; margin: 0; border-radius: 0;
+    display: flex; flex-direction: column; background: #0a0a0a; }
+  .console-wrap.fs .console { height: auto; flex: 1; font-size: 13px; }
+  .icon-btn { cursor: pointer; color: #888; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border);
+    border-radius: 4px; background: rgba(255,255,255,0.02); font-family:'JetBrains Mono',monospace; letter-spacing: .06em; }
+  .icon-btn:hover { color: #fff; border-color: var(--border-hover); }
+
+  /* clickable log lines */
+  a.line { display: block; color: inherit; text-decoration: none; padding: 1px 2px; border-radius: 3px; }
+  a.line:hover { background: rgba(255,255,255,0.06); }
+
+  /* heatmaps */
+  .heatwrap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .heat { padding: 16px; }
+  .heat .ctitle { font-family:'JetBrains Mono',monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .hrow { display: flex; gap: 3px; align-items: center; margin-bottom: 3px; }
+  .hlabel { width: 40px; flex-shrink: 0; font-family:'JetBrains Mono',monospace; font-size: 9px; color: #666; }
+  .hcells { display: flex; gap: 3px; flex: 1; }
+  .hcell { flex: 1; min-width: 0; height: 14px; border-radius: 2px; background: rgba(255,255,255,0.04); cursor: pointer; transition: transform .1s ease, outline .1s; }
+  .hcell:hover { transform: scale(1.4); outline: 1px solid #fff; position: relative; z-index: 2; }
+  .hours { display: flex; gap: 3px; margin: 7px 0 0 43px; }
+  .hours span { flex: 1; text-align: left; font-family:'JetBrains Mono',monospace; font-size: 8px; color: #444; }
+
+  /* modal (bucket viewer) */
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; }
+  .modal.show { display: flex; }
+  .modal .box { width: min(740px, 92vw); max-height: 80vh; background: #111; border: 1px solid #2a2a2a; border-radius: 8px; display: flex; flex-direction: column; }
+  .modal .mhead { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid #222; }
+  .modal .mhead .t { font-family:'JetBrains Mono',monospace; font-size: 13px; color: #ddd; }
+  .modal .mclose { cursor: pointer; color: #888; font-size: 20px; line-height: 1; }
+  .modal .mclose:hover { color: #fff; }
+  .modal .mbody { overflow-y: auto; padding: 12px 18px 18px; font-family:'JetBrains Mono',monospace; font-size: 12px; line-height: 1.75; }
+
+  footer { border-top: 1px solid #141414; padding: 20px 0; }
+  footer .row { display: flex; justify-content: space-between; }
+  footer span { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: #444; }
+
+  @media (max-width: 1100px) {
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .panels { grid-template-columns: 1fr; }
+  }
+
+  /* ────────────────────────── LIGHT THEME ────────────────────────── */
+  body.light {
+    --bg: #eef0f3; --fg: #15171a; --muted: #5a5f66;
+    --card: rgba(255,255,255,0.88); --border: #d6d9de; --border-hover: #b2b7bf;
+    --input-bg: #ffffff;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(0,0,0,0.04) 0%, transparent 60%),
+      radial-gradient(circle at 20% 80%, rgba(0,0,0,0.015) 0%, transparent 40%),
+      radial-gradient(circle at 80% 60%, rgba(0,0,0,0.015) 0%, transparent 40%),
+      linear-gradient(rgba(0,0,0,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,0.025) 1px, transparent 1px);
+  }
+  body.light nav { background: rgba(244,245,247,0.9); border-bottom-color: #e2e4e8; }
+  body.light .logo { background: linear-gradient(135deg,#111 0%,#666 100%);
+    -webkit-background-clip: text; background-clip: text; }
+  body.light .live .dot { background: #111; }
+  body.light .status-pill { background: rgba(0,0,0,0.04); color: #5a5f66; }
+  body.light .status-pill .sdot { background: #aaa; }
+  body.light .status-pill.run { color: #111; border-color: rgba(0,0,0,0.2); }
+  body.light .status-pill.run .sdot { background: #111; }
+  body.light .btn { background: rgba(0,0,0,0.02); color: #444; }
+  body.light .btn:hover { color: #000; }
+  body.light .btn.primary { background: #111; color: #fff; border-color: #111; }
+  body.light .btn.primary:hover { background: #333; }
+  body.light .control .hint { color: #999; }
+  body.light .divider { background: linear-gradient(90deg, transparent 0%, #cdd1d6 30%, #cdd1d6 70%, transparent 100%); }
+  body.light .stat .value { color: #111; }
+  body.light .stat .sub { color: #5a5f66; }
+  body.light .panel { background: rgba(255,255,255,0.85); }
+  body.light .panel .head { border-bottom-color: rgba(0,0,0,0.08); }
+  body.light .panel .title b { color: #2a2d31; }
+  body.light .d1 { background: #b8bcc2; } body.light .d2 { background: #9498a0; } body.light .d3 { background: #333; }
+  body.light .log { background: rgba(0,0,0,0.035); }
+  body.light .log .ts { color: #9aa0a8; } body.light .log .who { color: #111; }
+  body.light .log .src { color: #8a9098; } body.light .log .txt { color: #3a3f45; }
+  body.light .log .empty { color: #aab0b8; }
+  body.light a.line:hover { background: rgba(0,0,0,0.05); }
+  body.light ::-webkit-scrollbar-thumb { background: #c4c8cf; }
+  body.light ::-webkit-scrollbar-thumb:hover { background: #a4a9b1; }
+  body.light .field input, body.light .field select { background: #fff; color: #15171a; }
+  body.light .field input:focus, body.light .field select:focus { border-color: #888; }
+  body.light .switch .track { background: #c4c8cf; }
+  body.light .switch .knob { background: #fff; }
+  body.light .switch input:checked + .track { background: #111; }
+  body.light .switch input:checked + .track + .knob { background: #fff; }
+  body.light .bars .bar { background: linear-gradient(180deg,#111 0%,#888 100%); }
+  body.light .chart .caxis { color: #999; }
+  body.light .chead { border-bottom-color: rgba(0,0,0,0.08); }
+  body.light .chead .ctitle b { color: #2a2d31; }
+  body.light .console { background: #f3f4f6; color: #3a3f45; }
+  body.light .console-wrap.fs { background: #eef0f3; }
+  body.light .icon-btn { background: rgba(0,0,0,0.02); color: #5a5f66; }
+  body.light .icon-btn:hover { color: #000; }
+  body.light footer span { color: #aaa; }
+</style>
+</head>
+<body>
+  <nav>
+    <div class="wrap row">
+      <div class="logo">Twitter Bot</div>
+      <div class="nav-right">
+        <span class="live"><span class="dot"></span>Live</span>
+        <span id="updated" class="mono">—</span>
+      </div>
+    </div>
+  </nav>
+
+  <div class="wrap">
+    <header>
+      <h1>Мониторинг</h1>
+      <div class="divider"></div>
+    </header>
+
+    <section class="console-wrap card" id="console_wrap">
+      <div class="chead">
+        <div class="ctitle"><div class="dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div><b>Консоль бота</b> — live</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <label style="display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:10px;color:#888;cursor:pointer">
+            <input type="checkbox" id="clear_console" checked> чистить при старте
+          </label>
+          <span class="icon-btn" id="fs_btn" onclick="toggleConsoleFs()">⛶ На весь экран</span>
+        </div>
+      </div>
+      <div class="console" id="console"></div>
+    </section>
+
+    <section class="control">
+      <span id="status" class="status-pill"><span class="sdot"></span><span id="status_txt">—</span></span>
+      <span id="mode_badge" class="status-pill" style="border-color:rgba(255,255,255,0.1)">—</span>
+      <button class="btn primary" id="btn_start" onclick="ctl('start')">▶ Старт (1 проход)</button>
+      <button class="btn primary" id="btn_continuous" onclick="ctl('start', true)" title="Крутит листы по кругу, копит реплаи до цели (Реплаев/сессию)">🔁 Continuous</button>
+      <button class="btn" id="btn_stop" onclick="ctl('stop')">■ Стоп</button>
+      <button class="btn" id="btn_restart" onclick="ctl('restart')">⟳ Рестарт</button>
+      <span id="export_reminder" class="status-pill" style="display:none;border-color:rgba(255,180,80,0.4);color:#e0a050"><span class="sdot" style="background:#e0a050"></span>Экспорт сегодня не запускался</span>
+      <span class="spacer"></span>
+      <button class="btn" id="btn_theme" onclick="toggleTheme()" title="Тёмная / светлая тема">🌗 Тема</button>
+      <button class="btn" id="btn_settings" onclick="toggleSettings()">⚙ Настройки</button>
+    </section>
+
+    <section class="settings card" id="settings" hidden>
+      <div class="accounts-box" id="accounts_box" style="padding:16px 20px 4px;border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div style="color:var(--muted);font-size:12px;letter-spacing:.04em;margin-bottom:8px;">🔑 АККАУНТЫ (ПРОФИЛИ) · 🌐 = свой прокси</div>
+        <div id="accounts_list"></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <input id="acc_name" placeholder="имя" style="flex:1;min-width:80px;">
+          <input id="acc_token" placeholder="auth_token" style="flex:2;min-width:150px;">
+          <input id="acc_proxy" placeholder="proxy (опц.)" style="flex:2;min-width:150px;">
+          <button class="btn" onclick="addAccount()">➕ Добавить</button>
+        </div>
+      </div>
+      <div class="grid" id="settings_grid"></div>
+      <div class="actions">
+        <button class="btn primary" onclick="saveConfig()">Сохранить</button>
+        <span class="hint">применяется на лету — в непрерывном режиме со следующего цикла (рестарт не нужен)</span>
+        <span class="saved" id="saved_msg">✓ сохранено</span>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="card stat"><div class="label">Подписки всего</div><div class="value" id="follows_total">0</div></div>
+      <div class="card stat"><div class="label">Подписки сегодня</div><div class="value" id="follows_today">0</div></div>
+      <div class="card stat"><div class="label">Подписки 24ч</div><div class="value" id="follows_24h">0</div></div>
+      <div class="card stat"><div class="label">За окно</div><div class="value" id="follows_window">0</div><div class="sub" id="window_sub">за 30 мин</div></div>
+      <div class="card stat"><div class="label">Темп / час</div><div class="value" id="follows_rate">0</div><div class="sub">за 24ч</div></div>
+      <div class="card stat"><div class="label">Послед. подписка</div><div class="value" id="last_follow">—</div><div class="sub">назад</div></div>
+      <div class="card stat"><div class="label">Реплаи всего</div><div class="value" id="replies_total">0</div></div>
+      <div class="card stat"><div class="label">Реплаи сегодня</div><div class="value" id="replies_today">0</div></div>
+      <div class="card stat"><div class="label">Реплаи 24ч</div><div class="value" id="replies_24h">0</div></div>
+      <div class="card stat"><div class="label">Ответки всего</div><div class="value" id="backs_total">0</div><div class="sub" id="backs_today_sub">+0 сегодня</div></div>
+      <div class="card stat"><div class="label">Конверсия</div><div class="value" id="conversion">0%</div></div>
+      <div class="card stat"><div class="label">Источников</div><div class="value" id="sources_used">0</div></div>
+      <div class="card stat"><div class="label">Подписки 7д</div><div class="value" id="follows_7d">0</div><div class="sub" id="follows_30d_sub">30д: 0</div></div>
+      <div class="card stat"><div class="label">Реплаи 7д</div><div class="value" id="replies_7d">0</div><div class="sub" id="replies_30d_sub">30д: 0</div></div>
+      <div class="card stat"><div class="label">Отписалось</div><div class="value" id="unfollowers_total">0</div></div>
+      <div class="card stat"><div class="label">Активно подписан</div><div class="value" id="active_follows">0</div><div class="sub" id="active_cap_sub">кап: 0</div></div>
+      <div class="card stat"><div class="label">Послед. экспорт</div><div class="value" id="export_ago">—</div><div class="sub" id="export_sub">назад</div></div>
+    </section>
+
+    <section class="charts">
+      <div class="card chart">
+        <div class="ctitle">Подписки · 24ч</div>
+        <div class="bars" id="chart_follows"></div>
+        <div class="caxis"><span id="cf_l">—</span><span id="cf_r">—</span></div>
+      </div>
+      <div class="card chart">
+        <div class="ctitle">Реплаи · 24ч</div>
+        <div class="bars" id="chart_replies"></div>
+        <div class="caxis"><span id="cr_l">—</span><span id="cr_r">—</span></div>
+      </div>
+      <div class="card chart">
+        <div class="ctitle">Ответки · 24ч</div>
+        <div class="bars" id="chart_backs"></div>
+        <div class="caxis"><span id="cb_l">—</span><span id="cb_r">—</span></div>
+      </div>
+      <div class="card chart">
+        <div class="ctitle">Подписчики · динамика</div>
+        <div class="bars" id="chart_followers"></div>
+        <div class="caxis"><span id="cfo_l">—</span><span id="cfo_r">—</span></div>
+      </div>
+    </section>
+
+    <section class="heatwrap">
+      <div class="card heat">
+        <div class="ctitle">Хитмап подписок · 7 дней (клик по ячейке)</div>
+        <div id="heat_follows"></div>
+        <div class="hours" id="hours_follows"></div>
+      </div>
+      <div class="card heat">
+        <div class="ctitle">Хитмап реплаев · 7 дней (клик по ячейке)</div>
+        <div id="heat_replies"></div>
+        <div class="hours" id="hours_replies"></div>
+      </div>
+    </section>
+
+    <section class="panels">
+      <div class="panel">
+        <div class="head"><div class="dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+          <div class="title"><b>Реплаи</b> — лог</div></div>
+        <div class="log" id="log_replies"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><div class="dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+          <div class="title"><b>Подписки</b> — лог</div></div>
+        <div class="log" id="log_follows"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><div class="dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+          <div class="title"><b>Подписались в ответ</b></div></div>
+        <div class="log" id="log_backs"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><div class="dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+          <div class="title"><b>Отписались</b></div></div>
+        <div class="log" id="log_unfollowers"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+    <div class="box">
+      <div class="mhead"><span class="t" id="modal_title">—</span><span class="mclose" onclick="closeModal()">✕</span></div>
+      <div class="mbody" id="modal_body"></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="wrap row">
+      <span>Twitter / X automation</span>
+      <span>dashboard</span>
+    </div>
+  </footer>
+
+<script>
+  // theme: restore saved choice immediately, toggle + persist on click
+  function applyTheme(t) {
+    document.body.classList.toggle("light", t === "light");
+    const b = document.getElementById("btn_theme");
+    if (b) b.textContent = t === "light" ? "🌙 Тёмная" : "☀️ Светлая";
+  }
+  function toggleTheme() {
+    const next = document.body.classList.contains("light") ? "dark" : "light";
+    try { localStorage.setItem("dash_theme", next); } catch (e) {}
+    applyTheme(next);
+  }
+  try { applyTheme(localStorage.getItem("dash_theme") || "dark"); } catch (e) {}
+
+  const esc = (s) => (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const sig = { replies: -1, follows: -1, backs: -1 };
+
+  function atBottom(el) { return el.scrollHeight - el.scrollTop - el.clientHeight < 40; }
+
+  function renderLog(id, items, fmt) {
+    const el = document.getElementById(id);
+    if (sig[id] === items.length) return;       // no change → don't rebuild
+    sig[id] = items.length;
+    const stick = atBottom(el);
+    if (!items.length) { el.innerHTML = '<div class="empty">— пусто —</div>'; return; }
+    el.innerHTML = items.map(fmt).join("");
+    if (stick) el.scrollTop = el.scrollHeight;
+  }
+
+  function setStatus(running) {
+    const pill = document.getElementById("status");
+    document.getElementById("status_txt").textContent = running ? "Работает" : "Остановлен";
+    pill.classList.toggle("run", running);
+    document.getElementById("btn_start").disabled = running;
+    document.getElementById("btn_continuous").disabled = running;
+    document.getElementById("btn_stop").disabled = !running;
+  }
+
+  async function ctl(action, continuous=false) {
+    const btns = ["btn_start","btn_continuous","btn_stop","btn_restart"].map(i => document.getElementById(i));
+    btns.forEach(b => b.disabled = true);
+    const clear = document.getElementById("clear_console").checked;
+    if (clear && (action === "start" || action === "restart")) {
+      document.getElementById("console").textContent = "";
+      consoleOffset = 0;
+    }
+    const cont = continuous ? "&continuous=1" : "";
+    try { await fetch(`/api/${action}?clear=${clear ? 1 : 0}${cont}`, { method: "POST" }); } catch (e) {}
+    setTimeout(() => { tick(); consoleTick(); }, 900);
+  }
+
+  async function tick() {
+    try {
+      const r = await fetch("/api/data", { cache: "no-store" });
+      const d = await r.json();
+      const s = d.stats;
+      document.getElementById("updated").textContent = d.updated;
+      setStatus(!!d.bot_running);
+      document.getElementById("mode_badge").textContent = d.mode || "—";
+      const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+      set("follows_total", s.follows_total);
+      set("follows_today", s.follows_today);
+      set("follows_24h", s.follows_24h);
+      set("follows_window", s.follows_window + " / " + s.window_max);
+      set("window_sub", "за " + s.window_min + " мин");
+      set("follows_rate", s.follows_rate);
+      set("last_follow", s.last_follow);
+      set("sources_used", s.sources_used);
+      set("replies_total", s.replies_total);
+      set("replies_today", s.replies_today);
+      set("replies_24h", s.replies_24h);
+      set("backs_total", s.backs_total);
+      set("backs_today_sub", "+" + s.backs_today + " сегодня");
+      set("conversion", s.conversion);
+      set("follows_7d", s.follows_7d);
+      set("follows_30d_sub", "30д: " + s.follows_30d);
+      set("replies_7d", s.replies_7d);
+      set("replies_30d_sub", "30д: " + s.replies_30d);
+      set("unfollowers_total", s.unfollowers_total);
+      set("active_follows", s.active_follows);
+      set("active_cap_sub", s.active_follow_cap ? "кап: " + s.active_follow_cap + " ±" + s.active_follow_tolerance_pct + "%" : "кап выключен");
+      set("export_ago", s.export_ago);
+      document.getElementById("export_reminder").style.display = s.export_today ? "none" : "inline-flex";
+
+      // log lines are clickable links (open the tweet / profile)
+      renderLog("log_replies", d.replies, (x) =>
+        `<a class="line" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="ts">${esc(x.ts)}</span> <span class="who">${esc(x.author)}</span> <span class="txt">${esc(x.text)}</span></a>`);
+      renderLog("log_follows", d.follows, (x) =>
+        `<a class="line" href="https://x.com/${esc(x.handle)}" target="_blank" rel="noopener"><span class="ts">${esc(x.ts)}</span> <span class="who">@${esc(x.handle)}</span> <span class="src">via @${esc(x.source)}</span></a>`);
+      renderLog("log_backs", d.backs, (x) =>
+        `<a class="line" href="https://x.com/${esc(x.handle)}" target="_blank" rel="noopener"><span class="ts">${esc(x.ts)}</span> <span class="who">@${esc(x.handle)}</span></a>`);
+      renderLog("log_unfollowers", d.unfollowers || [], (x) =>
+        `<a class="line" href="https://x.com/${esc(x.handle)}" target="_blank" rel="noopener"><span class="ts">${esc(x.ts)}</span> <span class="who">@${esc(x.handle)}</span></a>`);
+
+      if (d.charts) {
+        renderChart("chart_follows", "cf_l", "cf_r", d.charts.follows_24h);
+        renderChart("chart_replies", "cr_l", "cr_r", d.charts.replies_24h);
+        renderChart("chart_backs", "cb_l", "cb_r", d.charts.backs_24h);
+        renderChart("chart_followers", "cfo_l", "cfo_r", d.charts.followers_history, true);
+      }
+      if (d.heatmap) {
+        renderHeat("heat_follows", "hours_follows", "follows", d.heatmap.days, d.heatmap.follows);
+        renderHeat("heat_replies", "hours_replies", "replies", d.heatmap.days, d.heatmap.replies);
+      }
+    } catch (e) {
+      document.getElementById("updated").textContent = "offline";
+    }
+  }
+
+  // ---- heatmaps ----
+  const heatSig = {};
+  function renderHeat(id, hoursId, type, days, grid) {
+    if (!grid) return;
+    const key = JSON.stringify(grid);
+    if (heatSig[id] === key) return;       // unchanged
+    heatSig[id] = key;
+    const max = Math.max(1, ...grid.flat());
+    const el = document.getElementById(id);
+    el.innerHTML = days.map((day, r) => {
+      const cells = grid[r].map((v, h) => {
+        const op = v ? (0.18 + 0.82 * (v / max)).toFixed(2) : 0;
+        const bg = v ? `rgba(255,255,255,${op})` : "rgba(255,255,255,0.04)";
+        return `<div class="hcell" style="background:${bg}" title="${day} ${h}:00 — ${v}" onclick="openBucket('${type}','${day}',${h})"></div>`;
+      }).join("");
+      return `<div class="hrow"><span class="hlabel">${day}</span><div class="hcells">${cells}</div></div>`;
+    }).join("");
+    document.getElementById(hoursId).innerHTML =
+      [0,3,6,9,12,15,18,21].map(h => `<span>${h}</span>`).join("");
+  }
+
+  // ---- bucket modal ----
+  async function openBucket(type, day, hour) {
+    const title = (type === "follows" ? "Подписки" : "Реплаи") + ` · ${day} ${hour}:00`;
+    document.getElementById("modal_title").textContent = title;
+    const body = document.getElementById("modal_body");
+    body.innerHTML = "загрузка…";
+    document.getElementById("modal").classList.add("show");
+    try {
+      const r = await fetch(`/api/bucket?type=${type}&day=${day}&hour=${hour}`, { cache: "no-store" });
+      const items = await r.json();
+      document.getElementById("modal_title").textContent = title + ` (${items.length})`;
+      if (!items.length) { body.innerHTML = '<div style="color:#555">— ничего —</div>'; return; }
+      body.innerHTML = items.map(x => type === "follows"
+        ? `<a class="line" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="ts">${esc(x.ts)}</span> <span class="who">@${esc(x.handle)}</span> <span class="src">via @${esc(x.source)}</span></a>`
+        : `<a class="line" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="ts">${esc(x.ts)}</span> <span class="who">${esc(x.author)}</span> <span class="txt">${esc(x.text)}</span></a>`
+      ).join("");
+    } catch (e) { body.innerHTML = '<div style="color:#a55">ошибка загрузки</div>'; }
+  }
+  function closeModal() { document.getElementById("modal").classList.remove("show"); }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+  function renderChart(id, lId, rId, data, baseline) {
+    if (!data || !data.counts) return;
+    const el = document.getElementById(id);
+    const c = data.counts;
+    const max = Math.max(1, ...c);
+    const min = baseline ? Math.min(...c) : 0;
+    const range = Math.max(1, max - min);
+    el.innerHTML = c.map((v, i) => {
+      const h = baseline ? (v ? Math.round((v - min) / range * 88) + 10 : 0)
+                         : Math.round(v / max * 100);
+      return `<div class="bar" style="height:${h}%" title="${data.labels[i]} — ${v}"></div>`;
+    }).join("");
+    document.getElementById(lId).textContent = data.labels[0] || "—";
+    document.getElementById(rId).textContent = data.labels[data.labels.length - 1] || "—";
+  }
+
+  // ---- settings editor ----
+  let settingsLoaded = false;
+  async function toggleSettings() {
+    const sec = document.getElementById("settings");
+    sec.hidden = !sec.hidden;
+    if (!sec.hidden && !settingsLoaded) { await loadConfig(); settingsLoaded = true; }
+    if (!sec.hidden) { await loadAccounts(); }
+  }
+
+  async function loadAccounts() {
+    try {
+      const r = await fetch("/api/accounts", { cache: "no-store" });
+      const { accounts } = await r.json();
+      document.getElementById("accounts_list").innerHTML = accounts.map(a =>
+        `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;">
+           <span style="flex:1;">${a.active ? "✅ " : ""}<b>${esc(a.name)}</b>
+             <span class="mono" style="color:var(--muted);">· …${esc(a.tail)}</span>${a.proxy ? " 🌐" : ""}</span>
+           ${a.active ? "" : `<button class="btn" onclick="setAccount('${esc(a.name)}')">выбрать</button>`}
+           ${a.removable ? `<button class="btn" onclick="delAccount('${esc(a.name)}')">🗑</button>` : ""}
+         </div>`).join("") || '<span class="hint">нет профилей</span>';
+    } catch (e) {}
+  }
+  async function accAction(b) {
+    await fetch("/api/accounts", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(b) });
+    await loadAccounts();
+  }
+  async function addAccount() {
+    const name = document.getElementById("acc_name").value;
+    const token = document.getElementById("acc_token").value;
+    const proxy = document.getElementById("acc_proxy").value;
+    if (!token.trim()) { alert("нужен auth_token"); return; }
+    await accAction({ action: "add", name, token, proxy });
+    document.getElementById("acc_name").value = "";
+    document.getElementById("acc_token").value = "";
+    document.getElementById("acc_proxy").value = "";
+  }
+  function setAccount(n) { accAction({ action: "set", name: n }); }
+  function delAccount(n) { accAction({ action: "remove", name: n }); }
+
+  async function loadConfig() {
+    const r = await fetch("/api/config", { cache: "no-store" });
+    const { fields, values } = await r.json();
+    const grid = document.getElementById("settings_grid");
+    grid.innerHTML = fields.map(f => {
+      const v = values[f.key];
+      if (f.type === "bool") {
+        return `<div class="field bool"><label>${f.label}</label>
+          <label class="switch"><input type="checkbox" data-key="${f.key}" ${v ? "checked" : ""}>
+          <span class="track"></span><span class="knob"></span></label></div>`;
+      }
+      if (f.type === "select") {
+        const opts = f.options.map(o => `<option value="${o}" ${o === v ? "selected" : ""}>${o}</option>`).join("");
+        return `<div class="field"><label>${f.label}</label><select data-key="${f.key}">${opts}</select></div>`;
+      }
+      const it = f.type === "int" ? "inputmode='numeric'" : "";
+      return `<div class="field"><label>${f.label}</label><input ${it} data-key="${f.key}" value="${esc(String(v))}"></div>`;
+    }).join("");
+  }
+
+  async function saveConfig() {
+    const out = {};
+    document.querySelectorAll("#settings_grid [data-key]").forEach(el => {
+      out[el.dataset.key] = el.type === "checkbox" ? el.checked : el.value;
+    });
+    await fetch("/api/config", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(out) });
+    const m = document.getElementById("saved_msg");
+    m.classList.add("show");
+    setTimeout(() => m.classList.remove("show"), 2000);
+  }
+
+  // ---- bot console stream ----
+  let consoleOffset = 0;
+  async function consoleTick() {
+    try {
+      const r = await fetch("/api/console?offset=" + consoleOffset, { cache: "no-store" });
+      const d = await r.json();
+      if (d.offset < consoleOffset) consoleOffset = 0;   // file rotated/truncated
+      if (d.text) {
+        const el = document.getElementById("console");
+        const stick = el.scrollHeight - el.scrollTop - el.clientHeight < 60;
+        el.textContent += d.text;
+        // cap buffer so it doesn't grow forever
+        if (el.textContent.length > 400000) el.textContent = el.textContent.slice(-300000);
+        if (stick) el.scrollTop = el.scrollHeight;
+      }
+      consoleOffset = d.offset;
+    } catch (e) {}
+  }
+  function toggleConsoleFs() {
+    const w = document.getElementById("console_wrap");
+    const on = w.classList.toggle("fs");
+    document.getElementById("fs_btn").textContent = on ? "✕ Свернуть" : "⛶ На весь экран";
+    const el = document.getElementById("console");
+    el.scrollTop = el.scrollHeight;
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && document.getElementById("console_wrap").classList.contains("fs")) toggleConsoleFs();
+  });
+
+  tick();
+  setInterval(tick, 2000);
+  consoleTick();
+  setInterval(consoleTick, 1500);
+</script>
+</body>
+</html>

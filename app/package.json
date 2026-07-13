@@ -1,0 +1,13 @@
+{
+  "name": "pm-event-recorder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Records the Polymarket event dashboard as a 1:1 video.",
+  "scripts": {
+    "record": "node record.js"
+  },
+  "dependencies": {
+    "cloakbrowser": "^0.3.30",
+    "playwright": "^1.49.1"
+  }
+}

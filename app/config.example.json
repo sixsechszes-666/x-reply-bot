@@ -1,0 +1,86 @@
+{
+  "persona": {
+    "name": "default",
+    "tone": "friendly, sharp, concise — like a knowledgeable peer",
+    "themes": "AI, tech, startups, crypto",
+    "emojis": "rarely (0-1)",
+    "max_chars": 240,
+    "language": "auto",
+    "instructions": "Add genuine value or a sharp take. Be specific, never generic praise. No hashtags, no links, no @handles, no 'great post' filler. Sound human.",
+    "samples": [],
+    "learned_from": ""
+  },
+  "reply": {
+    "enabled": true,
+    "keywords": [
+      "AI agents",
+      "automation"
+    ],
+    "accounts": [],
+    "list_ids": [],
+    "parse_count": 8,
+    "replies_context_count": 5,
+    "feed_niche": "",
+    "min_views": 200,
+    "min_faves": 5,
+    "max_age_hours": 24,
+    "max_per_run": 50,
+    "like_on_reply": true,
+    "skip_replies_to_replies": true
+  },
+  "follow": {
+    "enabled": true,
+    "seed_accounts": [],
+    "prefer_verified": true,
+    "max_per_run": 15,
+    "min_followers": 500,
+    "min_follow_ratio": 0.7,
+    "require_verified": true,
+    "pages_per_seed": 2,
+    "followers_scrolls": 40,
+    "fallback_seed": "",
+    "max_per_day": 500,
+    "max_per_hour": 30,
+    "work_hours": [
+      8,
+      23
+    ],
+    "auto_unfollow": true,
+    "unfollow_after_hours": 24,
+    "batch_min": 4,
+    "batch_max": 10,
+    "max_per_window": 15,
+    "window_s": 1800,
+    "max_per_session": 0,
+    "rage_mode": true,
+    "rage_interleave_max": 5,
+    "active_follow_cap": 200,
+    "active_follow_tolerance_pct": 10
+  },
+  "lists": {
+    "banlist": [],
+    "allowlist": []
+  },
+  "limits": {
+    "min_delay_sec": 30,
+    "max_delay_sec": 90,
+    "reply_gap_min_s": 3,
+    "reply_gap_max_s": 10
+  },
+  "actions": {
+    "backend": "cloak",
+    "headful": true
+  },
+  "continuous": {
+    "enabled": false,
+    "follow_cooldown_min_s": 200,
+    "follow_cooldown_max_s": 1080,
+    "follows_per_batch": 5,
+    "unfollow_cooldown_min_s": 360,
+    "unfollow_cooldown_max_s": 720,
+    "cycle_wait_min_s": 20,
+    "cycle_wait_max_s": 75,
+    "max_replies_per_session": 0
+  },
+  "dry_run": false
+}

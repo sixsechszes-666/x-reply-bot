@@ -1,0 +1,12 @@
+# Python dependencies — install.bat installs these automatically.
+# Manual:  pip install -r requirements.txt
+requests>=2.31         # Telegram + dashboard HTTP + LLM calls
+curl_cffi>=0.7         # TLS-impersonating client for the X engine + duck.ai
+beautifulsoup4>=4.12   # HTML parsing inside the X engine
+rich>=13.0             # pretty logging
+python-dotenv>=1.0     # load tokens from .env
+colorama>=0.4          # ANSI colours in Windows consoles (bare Sandbox has VT off); winansi.py
+
+# External tools (NOT pip — install.bat handles node deps via npm):
+#   node (18+)  — duck.ai capture + the optional "cloak" CloakBrowser action backend
+# Node packages (package.json): cloakbrowser, playwright

@@ -1,0 +1,19 @@
+# secrets & runtime (never ship)
+**/.env
+**/nvidia_keys.txt
+**/duck_capture.json
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+# per-account browser profiles + cookie jars + live state
+**/profiles/
+**/sessions/
+**/accounts.json
+**/active_account.json
+**/history.json
+**/lang.json
+**/follow_queue.json
+**/.setup_ok
+# personal config (ship config.example.json instead)
+**/config.json

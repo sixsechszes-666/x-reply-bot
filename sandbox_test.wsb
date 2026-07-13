@@ -1,0 +1,13 @@
+<Configuration>
+  <Networking>Enable</Networking>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\Users\vadim\OneDrive\Desktop\Bots\pw_list\for_sale\x-reply-bot</HostFolder>
+      <SandboxFolder>C:\bot-src</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>cmd.exe /c start "" cmd /k C:\bot-src\sandbox_bootstrap.cmd</Command>
+  </LogonCommand>
+</Configuration>
