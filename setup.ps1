@@ -40,7 +40,7 @@ function Refresh-Path {
 function Have($cmd){ [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 function HaveWinget { [bool](Get-Command winget -ErrorAction SilentlyContinue) }
 
-# Honour a proxy if the user set one (e.g. routing through host Clash without TUN).
+# Honour a proxy if the user set one (e.g. routing through a local proxy without TUN).
 # Checks HTTPS_PROXY / HTTP_PROXY / ALL_PROXY (any casing).
 function Get-Proxy {
     foreach($n in 'HTTPS_PROXY','HTTP_PROXY','ALL_PROXY','https_proxy','http_proxy','all_proxy'){
@@ -149,7 +149,7 @@ if(Have 'node'){
     Step "Node packages + Playwright browser"
     Push-Location $App
     # Make npm survive a flaky proxy: explicit proxy + retries + low concurrency
-    # (Clash resets too-many parallel HTTPS connections -> ECONNRESET).
+    # (some local proxies reset too-many parallel HTTPS connections -> ECONNRESET).
     if($script:Proxy){
         cmd /c "npm config set proxy $script:Proxy"       | Out-Null
         cmd /c "npm config set https-proxy $script:Proxy" | Out-Null
